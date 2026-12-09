@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>収支の天秤</title>
+<meta name="claude:search" content="投資用マンションを持つ理由を、入るお金と出るお金の天秤で見せる試算ページ。現金の収支に、金銭利益（節税）・保障利益（保険料の軽減）・資産化利益（元金が減る分）を1段ずつ乗せ、天秤の傾きと段階の階段で比べる。後半は金利を動かす3つの力（日銀・国債・アメリカ）で、今と上がった後の天秤を並べる試練の章。収支シミュレーター。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F6F8; --card:#FFFFFF; --ink:#16213A; --sub:#5B6478; --line:#DDE1E8;
+  --navy:#1F3563; --navy-deep:#14223F; --navy-mid:#1F3563; --navy-soft:#E6EBF4; --brick:#9C3D2E; --brick-soft:#F5E7E3; --gold:#A9853A; --metal-hi:#DDE1E8; --metal:#9AA2B1; --metal-lo:#5C6476;
+  --in1:#1F3563; --in2:#4A6699; --in3:#7F97C2; --in4:#B4C3DD; --out1:#9C3D2E; --out2:#BF6656; --out3:#D99485; --out4:#ECC2B8;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10141D; --card:#182031; --ink:#E9ECF2; --sub:#A3ABBC; --line:#2B3448;
+  --navy:#8FA9DD; --navy-deep:#0B1020; --navy-mid:#26324D; --navy-soft:#1E2A44; --brick:#E0907F; --brick-soft:#3A2420; --gold:#D4B26A; --metal-hi:#C9CFDA; --metal:#8C95A7; --metal-lo:#4E5668; --in1:#8FA9DD; --in2:#6F8BC2; --in3:#526C9E; --in4:#3A4F78; --out1:#E0907F; --out2:#C47463; --out3:#9E5748; --out4:#743E33; color-scheme:dark;}}
+:root[data-theme="dark"]{--bg:#10141D;--card:#182031;--ink:#E9ECF2;--sub:#A3ABBC;--line:#2B3448;--navy:#8FA9DD;--navy-deep:#0B1020;--navy-mid:#26324D;--navy-soft:#1E2A44;--brick:#E0907F;--brick-soft:#3A2420;--gold:#D4B26A;--metal-hi:#C9CFDA;--metal:#8C95A7;--metal-lo:#4E5668;--in1:#8FA9DD;--in2:#6F8BC2;--in3:#526C9E;--in4:#3A4F78;--out1:#E0907F;--out2:#C47463;--out3:#9E5748;--out4:#743E33;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;font-size:15px;line-height:1.7;font-feature-settings:"palt";font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 48px}
+h1{font-family:"Shippori Mincho","Yu Mincho",serif;font-weight:700;font-size:28px;margin:0 0 4px;letter-spacing:.06em}
+.lead{color:var(--sub);margin:0 0 14px;font-size:14px}
+.example{display:inline-block;font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 8px;margin-left:6px}
+.pos{color:var(--navy)} .neg{color:var(--brick)} .up{font-weight:500;color:var(--brick)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.beam,.pan,.seg,.fill,.lost,.col-top,.ci em{transition:none!important}}
+/* 3つの力（目次） */
+.map{margin:0 0 22px}
+.map h2{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:22px;margin:0 0 8px;letter-spacing:.08em}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fc{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--line);position:relative}
+.fc:hover{box-shadow:inset 0 0 0 1.5px var(--navy)}
+.fc .no{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:13px;color:var(--gold);letter-spacing:.1em}
+.fc b{display:block;font-size:16px;font-weight:500;line-height:1.4;margin:2px 0}
+.fc span{display:block;font-size:12.5px;color:var(--sub);line-height:1.5}
+.fc .val{position:absolute;right:12px;top:10px;font-size:13px;font-weight:500;color:var(--brick)}
+.fc .to{margin-top:6px;color:var(--navy);font-size:12.5px}
+@media (max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}.fc{padding:10px 12px}}
+/* 章 */
+.ch{margin-top:26px;scroll-margin-top:12px}
+.ch-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 4px}
+.ch-h .num{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:14px;color:var(--gold);letter-spacing:.12em}
+.ch-h h2{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:22px;margin:0;letter-spacing:.06em}
+.ch-sub{font-size:13.5px;color:var(--sub);margin:0 0 10px}
+.ch-sub b{color:var(--ink);font-weight:500}
+/* 天秤2台 */
+.stage{background:radial-gradient(120% 90% at 50% 18%,var(--navy-soft) 0%,var(--card) 62%);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line);padding:12px 12px 4px}
+svg{display:block;width:100%;height:auto;max-height:330px}
+.beam,.pan{transition:transform .9s cubic-bezier(.34,1.45,.5,1)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pane{display:flex;flex-direction:column;min-width:0}
+.pane+.pane{border-left:1px dashed var(--line);padding-left:12px}
+.pane-h{text-align:center;padding:4px 0 0}
+.pane-h b{display:block;font-family:"Shippori Mincho","Yu Mincho",serif;font-size:17px;letter-spacing:.06em}
+.pane-h span{display:block;font-size:12.5px;color:var(--sub);line-height:1.5}
+.pane-h .up{display:inline}
+.verdict{text-align:center;padding:4px 0 10px}
+.verdict .big{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:24px;font-weight:700;line-height:1.4}
+.verdict .small{color:var(--sub);font-size:12.5px;line-height:1.5}
+.diff{text-align:center;font-size:16px;font-weight:500;padding:10px 8px;margin:2px 0 8px;border-top:1px solid var(--line)}
+.diff.neg{color:var(--brick)} .diff.pos{color:var(--navy)}
+.contents{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:2px 4px 6px;padding-top:8px;border-top:1px solid var(--line)}
+.ccol .chd{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);letter-spacing:.04em;margin-bottom:4px}
+.ccol .chd b{font-weight:500;color:var(--ink)}
+.ci{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:6px;align-items:center;font-size:12.5px;line-height:1.5;padding:2px 0}
+.ci i{width:8px;height:8px;border-radius:2px}
+.ci span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci b{font-weight:500;white-space:nowrap}
+.ci em{grid-column:2/-1;height:3px;border-radius:2px;opacity:.85;transition:width .5s ease}
+@media (max-width:900px){.contents{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media (max-width:600px){
+  .stage{padding:8px 6px 4px}
+  .pair{gap:6px}.pane+.pane{padding-left:6px}
+  .pair svg text{display:none}
+  .pane-h b{font-size:14px}.pane-h span{font-size:11px}
+  .verdict .big{font-size:15px}.verdict .small{font-size:11px}
+  .contents{margin:2px 0 6px}.ci{font-size:11px;column-gap:4px}.ccol .chd{font-size:11px}
+  .diff{font-size:14px}
+}
+.basis{display:flex;justify-content:flex-end;gap:16px;font-size:13px;margin:0 0 8px}
+.basis label{cursor:pointer}
+.basis input{accent-color:var(--navy)}
+/* 操作の段 */
+.row2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.row2.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:1000px){.row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row2>.wide{grid-column:1/-1}}
+@media (max-width:720px){.row2,.row2.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:18px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(15,25,50,.05),0 8px 24px rgba(15,25,50,.06)}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--gold)}
+.card.in::before{background:var(--navy)} .card.out::before{background:var(--brick)}
+.card h3{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;letter-spacing:.04em}
+.card h3 span{font-family:"Noto Sans JP",sans-serif;font-size:13.5px;font-weight:500}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;align-items:center;margin:7px 0}
+.f label{font-size:14px}
+.f small{display:block;color:var(--sub);font-size:12px;line-height:1.4}
+input[type=number]{width:100%;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--navy)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--card);border:2px solid var(--navy);box-shadow:0 1px 4px rgba(15,25,50,.25)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--card);border:2px solid var(--navy)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.slider{margin:8px 0 4px}
+.slider .row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.slider .row b{font-weight:500;white-space:nowrap}
+.slider .row small{display:block;color:var(--sub);font-size:12px;font-weight:400;line-height:1.4}
+.slider.force .row label{font-weight:500}
+.eg{font-size:12px;color:var(--sub);line-height:1.6;margin:2px 0 2px}
+.calc{font-size:13px;color:var(--sub);text-align:right;margin-top:-2px}
+.src{font-size:12px;color:var(--sub);line-height:1.6;margin-top:6px}
+.gain{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.gain h4{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:15px;margin:0}
+.gain h4 small{display:block;font-family:"Noto Sans JP",sans-serif;font-size:12px;font-weight:400;color:var(--sub)}
+.g{padding:6px 0;border-bottom:1px solid var(--line)}
+.g:last-child{border-bottom:none}
+.tg{font-size:13px;color:var(--gold);display:flex;gap:6px;align-items:center;cursor:pointer}
+.tg input{accent-color:var(--navy);width:16px;height:16px}
+.vv{text-align:right;font-weight:500}
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;border-top:1px solid var(--line)}
+.step{padding:8px 8px 2px;position:relative}
+.step+.step{border-left:1px solid var(--line)}
+.step+.step::before{content:"";position:absolute;left:-6px;top:50%;width:10px;height:10px;background:var(--card);border-top:1px solid var(--sub);border-right:1px solid var(--sub);transform:translateY(-50%) rotate(45deg)}
+.step small{display:block;font-size:12px;color:var(--sub);line-height:1.4}
+.step b{font-size:13.5px;font-weight:500;line-height:1.5}
+@media (max-width:560px){.chain{grid-template-columns:minmax(0,1fr)}.step+.step{border-left:none;border-top:1px dashed var(--line)}.step+.step::before{display:none}}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.presets span{font-size:12px;color:var(--sub);align-self:center}
+button{font:inherit;font-size:13px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.presets button{font-size:12px;padding:4px 10px}
+.presets button[aria-pressed="true"]{border-color:var(--navy);background:var(--navy-soft);font-weight:500}
+/* 金利の柱・借りられる額 */
+.viz{display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px;align-items:end}
+.col{display:flex;flex-direction:column;align-items:center}
+.col-top{position:absolute;left:50%;transform:translate(-50%,-4px);font-family:"Shippori Mincho","Yu Mincho",serif;font-weight:700;font-size:18px;color:var(--brick);white-space:nowrap;transition:bottom .5s cubic-bezier(.3,1.3,.5,1)}
+.stack{position:relative;height:180px;width:56px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:3px solid var(--metal-lo)}
+.seg{width:100%;transition:height .5s cubic-bezier(.3,1.3,.5,1)}
+.seg+.seg{border-top:1px solid var(--card)}
+.s-base{background:var(--navy)} .s-sp{background:var(--metal)} .s-fis{background:var(--brick)} .s-us{background:var(--brick);opacity:.6}
+.col-cap{font-size:12px;color:var(--sub);margin-top:4px;white-space:nowrap}
+.legend{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.legend>div{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;flex:none}
+.legend b{margin-left:auto;font-weight:500}
+.cap-h{margin-top:8px;font-weight:500;border-top:1px solid var(--line);padding-top:8px}
+.legend>div.cbar{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;align-items:center}
+.cbar .lab{font-size:12px;color:var(--sub)}
+.cbar b{font-weight:500;white-space:nowrap;margin:0}
+.track{height:14px;border-radius:7px;background:var(--line);display:flex;overflow:hidden}
+.fill{background:var(--navy);height:100%;transition:width .5s ease}
+.lost{height:100%;transition:width .5s ease;background:repeating-linear-gradient(135deg,var(--brick) 0 4px,transparent 4px 8px);opacity:.8}
+.legend>div.cap-note{display:block;font-size:11px;color:var(--sub);text-align:right}
+@media (max-width:560px){.viz{grid-template-columns:70px minmax(0,1fr);gap:10px}.stack{width:42px}.col-top{font-size:15px}.legend{font-size:12px}.legend>div.cbar{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.cbar .lab{grid-column:1/-1}}
+.buyrow{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
+.buyrow b{font-weight:500;color:var(--brick);text-align:right}
+@media (max-width:560px){.buyrow{flex-direction:column;gap:0}.buyrow b{text-align:left}}
+.hint{font-size:12.5px;color:var(--sub);margin:12px 2px 0}
+.err{color:var(--brick);font-size:13px;min-height:18px;margin-top:8px}
+.note{font-size:12px;color:var(--sub);margin-top:14px}
+.bar{display:flex;justify-content:flex-end;margin-top:8px}
+/* 主役：3つの利益 */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.steps button{border-radius:12px;padding:8px 6px;line-height:1.35;text-align:center;font-size:13px}
+.steps button small{display:block;font-size:11px;color:var(--sub)}
+.steps button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--card)}
+.steps button[aria-pressed="true"] small{color:var(--card);opacity:.8}
+@media (max-width:600px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .verdict .big{font-size:28px}
+.cashline{text-align:center;font-size:13px;color:var(--sub);margin-top:-4px;padding-bottom:8px}
+.cashline b{font-weight:500;color:var(--ink)}
+.ladder{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line)}
+.ladder h3{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:17px;margin:0 0 2px;letter-spacing:.04em}
+.ladder .sub{font-size:12px;color:var(--sub);margin:0 0 8px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr);width:100%;text-align:left;border:0;border-radius:12px;background:transparent;padding:8px 8px;margin:2px 0;cursor:pointer;color:var(--ink)}
+.lr:hover{background:var(--navy-soft)}
+.lr.on{background:var(--navy-soft)}
+.lr.off{opacity:.45}
+.lr .top{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.lr .top b{font-weight:500;white-space:nowrap}
+.lr .top b.neg{color:var(--brick)} .lr .top b.pos{color:var(--navy)}
+.lr .top small{display:block;font-size:11.5px;color:var(--sub);line-height:1.4}
+.dv{position:relative;height:12px;margin-top:6px;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--sub) calc(50% - .5px),var(--sub) calc(50% + .5px),transparent calc(50% + .5px))}
+.dv i{position:absolute;top:2px;height:8px;border-radius:4px;transition:all .5s ease}
+.dv i.n{background:var(--brick)} .dv i.p{background:var(--navy)}
+.water{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--navy);margin:6px 0 2px;letter-spacing:.08em}
+.water::before,.water::after{content:"";flex:1;height:6px;background:radial-gradient(circle at 3px -1px,transparent 3px,var(--navy) 3.5px,transparent 4.5px) 0 0/8px 6px repeat-x;opacity:.6}
+.deep{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:12.5px;line-height:1.6}
+.deep div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:6px;padding:2px 0}
+.deep div span{color:var(--sub)}
+.deep b{font-weight:500}
+.caveat{font-size:12px;color:var(--sub);margin:10px 2px 0}
+.ci.ghost span::after{content:"水面下";font-size:10px;margin-left:5px;padding:0 5px;border:1px solid var(--line);border-radius:999px;color:var(--sub)}
+.trial{margin-top:30px;padding-top:6px;border-top:2px solid var(--line)}
+.part{margin-top:18px}
+.part h3.ph{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:18px;margin:0 0 2px;letter-spacing:.04em}
+.part .ch-sub{margin-bottom:8px}
+.setup{margin-top:16px}
+.setup>h2{font-family:"Shippori Mincho","Yu Mincho",serif;font-size:18px;margin:0 0 4px;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--metal-hi)"/><stop offset=".5" style="stop-color:var(--metal)"/><stop offset="1" style="stop-color:var(--metal-lo)"/>
+    </linearGradient>
+    <linearGradient id="gPillar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--metal-lo)"/><stop offset=".45" style="stop-color:var(--metal-hi)"/><stop offset="1" style="stop-color:var(--metal-lo)"/>
+    </linearGradient>
+    <linearGradient id="gShine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".28" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>
+    </linearGradient>
+    <pattern id="gWave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q2 2 4 4 T8 4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/></pattern>
+  </defs>
+</svg>
+<div class="wrap">
+  <h1>収支の天秤</h1>
+  <p class="lead">目に見えるお金の出入りと、水面下で積み上がる保障と資産。3つの利益を1段ずつ天秤に乗せて、不動産を持つ理由を確かめます。<span class="example">数字は入力例。実際の物件の数字に置き換えてください</span></p>
+
+  <section aria-labelledby="mainT">
+    <h2 id="mainT" class="sr" style="position:absolute;left:-9999px">3つの利益の天秤</h2>
+    <div class="steps" role="group" aria-label="天秤に乗せる段階">
+      <button type="button" data-st="0">現金の収支だけ<small>家賃−出るお金</small></button>
+      <button type="button" data-st="1">① 金銭利益<small>＋節税</small></button>
+      <button type="button" data-st="2">② 保障利益<small>＋保険料の軽減</small></button>
+      <button type="button" data-st="3">③ 資産化利益<small>＋元金が減る分</small></button>
+    </div>
+    <div class="basis" role="radiogroup" aria-label="表示の単位"><label><input type="radio" name="basis" value="m" checked> 月ベース</label><label><input type="radio" name="basis" value="y"> 年ベース</label></div>
+    <div class="hero">
+      <div class="stage">
+        <div class="pane-h"><b id="stT">-</b><span id="hM">-</span></div>
+        <div id="balM"></div>
+        <div class="verdict" aria-live="polite"><div class="big" id="vMBig">-</div><div class="small" id="vMSmall"></div></div>
+        <div class="cashline" id="cashM">-</div>
+        <div class="contents" id="ctnM" aria-label="皿の中身"></div>
+      </div>
+      <div class="ladder">
+        <h3>1段ずつ乗せると</h3>
+        <p class="sub">押すと、その段階まで天秤に乗せます</p>
+        <div id="lad"></div>
+        <div class="deep" id="deep"></div>
+      </div>
+    </div>
+    <p class="caveat">② 保障利益は、借入額と同じ保険金の保険に入るつもりの人にとっての価値です。団信の保障額はローン残高とともに減り、終身保険とは同じではありません。③ 資産化利益は返済で減った借金の額で、現金になる額は売るときの値段や費用しだいで変わります。① の節税も、毎年同じ額が続くとは限りません。</p>
+  </section>
+
+  <section class="setup" aria-labelledby="setT">
+    <h2 id="setT">収支の設定</h2>
+    <div class="row2 two">
+      <section class="card in">
+        <h3>入るお金と3つの利益 <span id="sumIn">-</span></h3>
+        <div class="f"><label for="rent">家賃（月額）</label><input id="rent" type="number" min="0" step="1000" value="85000"></div>
+        <div class="slider">
+          <div class="row"><label for="vac">空室（1年のうち）</label><b id="vacOut">0か月</b></div>
+          <input id="vac" type="range" min="0" max="6" step="0.5" value="0">
+          <div class="calc">空室を均した家賃（月額）：<span id="rentEff">-</span></div>
+        </div>
+        <div class="gain">
+          <div class="g">
+            <div class="f"><label for="setsu">① 節税金額<small>年額。12で割って月額にします。顧問の先生の試算などから</small></label><input id="setsu" type="number" min="0" step="1000" value="150000"></div>
+            <div class="calc">月額：<span id="setsuM">-</span></div>
+          </div>
+          <div class="g">
+            <div class="f"><label for="ins">② 保険料の軽減額<small>借入額と同じ保険金の終身保険に入った場合の月保険料。見積もりの額を入れます</small></label><input id="ins" type="number" min="0" step="100" value="6000"></div>
+          </div>
+          <div class="g">
+            <div class="f"><span>③ 自己資本化額<small>返済でローンの元金が減る分（1年目の月平均・変動の今の金利）。年がたつほど増えます</small></span><b id="eqM" class="vv">-</b></div>
+          </div>
+        </div>
+      </section>
+      <section class="card out">
+        <h3>出るお金 <span id="sumOut">-</span></h3>
+        <div class="f"><label for="loan">借入額（万円）</label><input id="loan" type="number" min="0" step="10" value="2500"></div>
+        <div class="f"><label for="yrs">返済年数</label><input id="yrs" type="number" min="1" max="50" step="1" value="35"></div>
+        <div class="slider">
+          <div class="row"><label for="rate">今の変動金利</label><b id="rateOut">2.00%</b></div>
+          <input id="rate" type="range" min="0.5" max="5" step="0.05" value="2">
+          <div class="calc">ローン返済（月額）：<span id="payOut">-</span></div>
+        </div>
+        <div class="f"><label for="kanri">管理費・修繕積立金<small>月額</small></label><input id="kanri" type="number" min="0" step="500" value="12000"></div>
+        <div class="g"><label class="tg"><input type="checkbox" id="onTax" checked> 天秤に乗せる</label>
+        <div class="f"><label for="tax">固定資産税など<small>年額。12で割って月額にします</small></label><input id="tax" type="number" min="0" step="1000" value="60000"></div></div>
+        <div class="g"><label class="tg"><input type="checkbox" id="onOther" checked> 天秤に乗せる</label>
+        <div class="f"><label for="other">その他<small>月額（賃貸管理の手数料など）</small></label><input id="other" type="number" min="0" step="500" value="4000"></div></div>
+        <div class="calc" style="text-align:left">外した費用も実際にはかかります。外すと天秤の下に「外している費用」として出ます</div>
+      </section>
+    </div>
+  </section>
+
+  <section class="trial" aria-labelledby="trT">
+    <div class="ch-h"><span class="num">試練の章</span><h2 id="trT">金利を動かす3つの力が来ても、天秤は崩れないか</h2></div>
+    <p class="ch-sub">上で乗せた段階のまま、金利だけを上げて比べます。「もし◯ポイント上がったら」を試す欄で、上がる幅の予想ではありません。力によって動く金利が違い、困る人も違います。</p>
+    <div class="cards">
+      <a class="fc" href="#p1"><span class="no">力 ①</span><span class="val" id="m1">+0.00</span><b>日銀が利上げする</b><span>短い金利が上がる → 変動金利が上がる</span><span class="to">効く相手：いま変動で借りている人 → その1</span></a>
+      <a class="fc" href="#p2"><span class="no">力 ②</span><span class="val" id="m2">+0.00</span><b>国の借金（国債）が増える</b><span>長い金利が上がる → 固定金利が上がる</span><span class="to">効く相手：これから固定で借りて買う人 → その2</span></a>
+      <a class="fc" href="#p2"><span class="no">力 ③</span><span class="val" id="m3">+0.00</span><b>アメリカの金利が上がる</b><span>長い金利が上がる → 固定金利が上がる</span><span class="to">効く相手：これから固定で借りて買う人 → その2</span></a>
+    </div>
+
+    <section class="part ch" id="p1" aria-labelledby="p1T">
+      <h3 class="ph" id="p1T">その1　力 ① 日銀の利上げ → 変動金利</h3>
+      <p class="ch-sub">いま変動で借りている人の毎月の返済が増えます。</p>
+      <div class="stage">
+        <div class="pair">
+          <div class="pane"><div class="pane-h"><b>今</b><span id="hA">-</span></div><div id="balA"></div>
+            <div class="verdict"><div class="big" id="vABig">-</div><div class="small" id="vASmall"></div></div>
+            <div class="contents" id="ctnA" aria-label="今の皿の中身"></div></div>
+          <div class="pane"><div class="pane-h"><b>日銀が利上げした後</b><span id="hB">-</span></div><div id="balB"></div>
+            <div class="verdict"><div class="big" id="vBBig">-</div><div class="small" id="vBSmall"></div></div>
+            <div class="contents" id="ctnB" aria-label="利上げ後の皿の中身"></div></div>
+        </div>
+        <div class="diff" id="diff1" aria-live="polite">-</div>
+        <div class="cashline" id="offA" hidden style="color:var(--brick)"></div>
+      </div>
+      <div class="row2 two">
+        <section class="card">
+          <h3>力 ① 日銀が利上げする <span id="bojOut" class="up">+0.00ポイント</span></h3>
+          <div class="eg">たとえ：卸値を決める問屋。問屋が卸値を上げると、銀行の変動金利も上がります。</div>
+          <input id="boj" type="range" min="0" max="1.5" step="0.05" value="0" aria-label="日銀の利上げ幅">
+        </section>
+        <section class="card">
+          <div class="chain" style="margin-top:0;border-top:0">
+            <div class="step"><small>動く金利</small><b id="sRate">-</b></div>
+            <div class="step"><small>返済が増える人</small><b>いま変動で借りている人</b></div>
+            <div class="step"><small>毎月の返済</small><b id="bojEff" class="up">-</b></div>
+          </div>
+        </section>
+      </div>
+      <p class="hint">変動金利には、返済額を5年間変えない決まりや、変えても前の1.25倍までという決まりがある商品があります。その場合、毎月の返済額はすぐには増えませんが、返済のうち利息に回る分が増え、元金の減りが遅くなります。また、ここでは最初の借入額のまま計算しているため、借りて何年もたってから上がる場合は、実際の増え方はこれより小さくなります。</p>
+    </section>
+
+    <section class="part ch" id="p2" aria-labelledby="p2T">
+      <h3 class="ph" id="p2T">その2　力 ②・③ 長い金利 → 固定金利</h3>
+      <p class="ch-sub">これから固定で借りて買う人の返済が増え、借りられる額が減ります。家賃・管理費・税金などは上の設定を使います。</p>
+      <div class="stage">
+        <div class="pair">
+          <div class="pane"><div class="pane-h"><b>今、固定で借りると</b><span id="hC">-</span></div><div id="balC"></div>
+            <div class="verdict"><div class="big" id="vCBig">-</div><div class="small" id="vCSmall"></div></div>
+            <div class="contents" id="ctnC" aria-label="今固定で借りた場合の皿の中身"></div></div>
+          <div class="pane"><div class="pane-h"><b>上がった後に、固定で借りると</b><span id="hD">-</span></div><div id="balD"></div>
+            <div class="verdict"><div class="big" id="vDBig">-</div><div class="small" id="vDSmall"></div></div>
+            <div class="contents" id="ctnD" aria-label="上がった後に固定で借りた場合の皿の中身"></div></div>
+        </div>
+        <div class="diff" id="diff2" aria-live="polite">-</div>
+        <div class="cashline" id="offC" hidden style="color:var(--brick)"></div>
+      </div>
+      <div class="row2 two">
+        <section class="card">
+          <h3>長い金利を押し上げる2つの力</h3>
+          <p class="eg" style="margin:0 0 2px">2つは別々の力です。どちらも日本の長い金利（10年ものの国債の利回りなど）を押し上げ、固定金利の土台を上げます。</p>
+          <div class="slider force">
+            <div class="row"><label for="fis">力 ② 国の借金（国債）が増える</label><b id="fisOut" class="up">+0.00ポイント</b></div>
+            <div class="eg">たとえ：大口のお客。国が大量に借りに来ると、お金の借り賃（長い金利）が上がります。</div>
+            <input id="fis" type="range" min="0" max="1.5" step="0.05" value="0">
+          </div>
+          <div class="slider force">
+            <div class="row"><label for="us">力 ③ アメリカの金利が上がる</label><b id="usOut" class="up">+0.00ポイント</b></div>
+            <div class="eg">たとえ：隣町の店。隣町の利息が高いとお金がそちらへ流れ、日本の長い金利も上がりやすくなります（円安にもなりやすい）。</div>
+            <input id="us" type="range" min="0" max="1.5" step="0.05" value="0">
+          </div>
+          <div class="chain">
+            <div class="step"><small>動く金利（2つの合計 <span id="lSum">-</span>）</small><b id="lRate">-</b></div>
+            <div class="step"><small>返済が増える人</small><b>これから固定で借りて買う人</b></div>
+            <div class="step"><small>毎月の返済</small><b id="fisEff" class="up">-</b></div>
+          </div>
+        </section>
+        <section class="card">
+          <h3>固定金利 <span id="fixNow">-</span></h3>
+          <div class="slider">
+            <div class="row"><label for="spread">固定にした場合の上乗せ<small>固定金利は、変動金利より高く始まります。その差（安心料）です。固定金利＝今の変動金利＋上乗せ</small></label><b id="spreadOut">+2.70ポイント</b></div>
+            <input id="spread" type="range" min="0" max="4" step="0.01" value="2.7">
+            <div class="presets" role="group" aria-label="上乗せの参考値"><span>参考値を入れる：</span><button type="button" data-spread="2.70">5行の中央値 +2.70</button><button type="button" data-spread="2.87">5行の平均 +2.87</button><button type="button" data-spread="3.31">三菱UFJ +3.31</button></div>
+            <div class="src">参考値の根拠：住宅ローン（2026年11月の新規借入）の、同じ銀行の「変動」と「全期間固定31〜35年」の差。三菱UFJは1.195%と4.50%で差3.305。5行（三菱UFJ・みずほ・ソニー・SBI新生・PayPay）の差は2.57〜3.305で、中央値2.695・平均2.873（表示は小数第3位を四捨五入。みずほは表示の幅の低い方どうし）。住宅ローンの数字で、投資用ローンは条件が違うため、見積もりの差がわかればそちらに置き換えてください。出典：三菱UFJ銀行「住宅ローン金利」（2026年11月1日現在）、KinyuLab「住宅ローン金利一覧」（2026年11月16日確認）。調べた日 2026-11-28</div>
+          </div>
+        </section>
+      </div>
+      <div class="row2 two">
+        <section class="card">
+          <h3>固定金利の中身と、借りられる額</h3>
+          <div class="viz">
+            <div class="col">
+              <div class="stack">
+                <div class="col-top" id="colTop">-</div>
+                <div class="seg s-us" id="segUs"></div>
+                <div class="seg s-fis" id="segFis"></div>
+                <div class="seg s-sp" id="segSp"></div>
+                <div class="seg s-base" id="segBase"></div>
+              </div>
+              <div class="col-cap">固定金利の中身</div>
+            </div>
+            <div class="legend">
+              <div><i class="s-us"></i>力 ③ アメリカの金利 <b id="lgUs">-</b></div>
+              <div><i class="s-fis"></i>力 ② 国の借金（国債） <b id="lgFis">-</b></div>
+              <div><i class="s-sp"></i>固定の上乗せ（安心料） <b id="lgSp">-</b></div>
+              <div><i class="s-base"></i>変動金利（土台） <b id="lgBase">-</b></div>
+              <div class="cap-h">その結果、借りられる額は</div>
+              <div class="cbar"><span class="lab">今の金利</span><div class="track"><div class="fill" style="width:100%"></div></div><b id="capA">-</b></div>
+              <div class="cbar"><span class="lab">上がった後</span><div class="track"><div class="fill" id="capFill"></div><div class="lost" id="capLost"></div></div><b id="capB">-</b></div>
+              <div class="cap-note">同じ毎月の返済（<span id="capPay">-</span>）で計算</div>
+            </div>
+          </div>
+        </section>
+        <section class="card">
+          <h3>買う側から見ると</h3>
+          <div class="buyrow"><span>同じ借入額なら</span><b id="buyPay">-</b></div>
+          <div class="buyrow"><span>同じ毎月の返済なら、借りられる額</span><b id="buyCap">-</b></div>
+          <p class="eg" style="margin:8px 0 0">買い手みんなの予算が縮むと、物件の値段には下がる方向の力がかかります。一方、金利が上がる場面は物価も上がっていることが多く、家賃は上がる方向に動きやすくなります。どちらが強いかは時期と地域で変わるため、ここでは金額にしていません。</p>
+        </section>
+      </div>
+      <p class="hint">すでに固定で借りている人の返済は、借りたあとに金利が上がっても変わりません。どの力がどの金利を「主に」動かすかで分けた、目安の仕組みです。</p>
+    </section>
+  </section>
+
+  <div class="err" id="err"></div>
+  <div class="bar"><button id="reset" type="button">入力例に戻す</button></div>
+  <p class="note">ローンは元利均等返済・金利が全期間一定とした目安の計算です。実際の返済額や税額は、金融機関・税務の条件で変わります。試算であり、収支を約束するものではありません。変動金利で「5年間は返済額が変わらない（5年ルール）」「上がっても1.25倍まで（125%ルール）」の決まりがあるかは銀行によって違い、ない場合は金利の見直し（一般的には半年ごと）のたびに返済額が変わります。決まりがある場合も、軽くなった分はあとの返済に先送りされます。</p>
+</div>
+<script>
+{
+  const $=id=>document.getElementById(id);
+  // 天秤の絵：1つの型から5台
+  const ticks=[-14,-7,0,7,14].map(d=>d===0?'<line x1="300" y1="30" x2="300" y2="20" transform="rotate(0 300 80)" stroke="var(--gold)" stroke-width="2.4" stroke-linecap="round"/>':'<line x1="300" y1="30" x2="300" y2="24" transform="rotate('+d+' 300 80)" stroke="var(--sub)" stroke-width="1.4" stroke-linecap="round"/>').join('');
+  const pan=(sfx,side,fill,soft,label,ink)=>'<g class="pan" id="pan'+side+sfx+'"><circle cx="0" cy="0" r="6" fill="none" stroke="url(#gMetal)" stroke-width="3.2"/>'
+    +'<line x1="0" y1="4" x2="-70" y2="84" stroke="var(--metal)" stroke-width="2.4" stroke-dasharray="4 2"/><line x1="0" y1="4" x2="0" y2="80" stroke="var(--metal)" stroke-width="2.4" stroke-dasharray="4 2" opacity=".55"/><line x1="0" y1="4" x2="70" y2="84" stroke="var(--metal)" stroke-width="2.4" stroke-dasharray="4 2"/>'
+    +'<path d="M-84 84 Q-80 128 0 132 Q80 128 84 84 Z" fill="var('+fill+')"/><path d="M-60 98 Q0 122 60 98" fill="none" stroke="var(--card)" stroke-width="1.5" opacity=".22"/>'
+    +'<ellipse cx="0" cy="84" rx="84" ry="9" fill="var('+soft+')" stroke="url(#gMetal)" stroke-width="3.4"/><g class="load"></g>'
+    +'<text x="0" y="154" text-anchor="middle" font-size="16" letter-spacing=".1em" fill="var(--sub)">'+label+'</text>'
+    +'<text id="t'+side+sfx+'" x="0" y="183" text-anchor="middle" font-family="\'Shippori Mincho\',\'Yu Mincho\',serif" font-size="26" font-weight="700" fill="var('+ink+')">-</text></g>';
+  const balance=(sfx,title)=>'<svg viewBox="0 0 600 330" role="img" aria-label="'+title+'">'
+    +'<ellipse cx="300" cy="318" rx="150" ry="8" fill="var(--ink)" opacity=".14"/>'
+    +'<rect x="196" y="300" width="208" height="16" rx="3" fill="var(--navy-deep)"/><rect x="196" y="300" width="208" height="2" fill="var(--gold)" opacity=".7"/>'
+    +'<rect x="220" y="286" width="160" height="14" rx="3" fill="var(--navy-mid)"/><rect x="220" y="286" width="160" height="2" fill="var(--gold)" opacity=".7"/>'
+    +'<rect x="246" y="272" width="108" height="14" rx="3" fill="var(--navy-deep)"/><rect x="246" y="272" width="108" height="2" fill="var(--gold)" opacity=".7"/>'
+    +'<path d="M289 94 L311 94 L319 262 L281 262 Z" fill="url(#gPillar)"/><rect x="278" y="176" width="44" height="10" rx="2" fill="url(#gMetal)"/><rect x="282" y="188" width="36" height="4" rx="1" fill="url(#gMetal)"/><rect x="272" y="256" width="56" height="16" rx="3" fill="url(#gMetal)"/>'
+    +'<path d="M283.5 22.3 A60 60 0 0 1 316.5 22.3" fill="none" stroke="var(--line)" stroke-width="1"/>'+ticks
+    +'<g class="beam" id="beam'+sfx+'" style="transform-origin:300px 80px"><line x1="300" y1="80" x2="300" y2="26" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><path d="M300 18 L304.5 27 L295.5 27 Z" fill="var(--gold)"/>'
+    +'<path d="M90 76 Q195 71 300 68 Q405 71 510 76 L510 84 Q405 89 300 92 Q195 89 90 84 Z" fill="url(#gMetal)" stroke="var(--metal-lo)" stroke-width=".8"/><circle cx="90" cy="80" r="9" fill="url(#gMetal)" stroke="var(--metal-lo)" stroke-width=".8"/><circle cx="510" cy="80" r="9" fill="url(#gMetal)" stroke="var(--metal-lo)" stroke-width=".8"/></g>'
+    +'<circle cx="300" cy="80" r="16" fill="var(--navy-deep)" stroke="url(#gMetal)" stroke-width="3"/><circle cx="300" cy="80" r="6" fill="url(#gMetal)"/>'
+    +pan(sfx,'L','--navy','--navy-soft','入るお金','--navy')+pan(sfx,'R','--brick','--brick-soft','出るお金','--brick')+'</svg>';
+  [['M','3つの利益の天秤'],['A','今の天秤'],['B','日銀が利上げした後の天秤'],['C','今、固定で借りた場合の天秤'],['D','上がった後に固定で借りた場合の天秤']].forEach(([s,t])=>$('bal'+s).innerHTML=balance(s,'入るお金と出るお金：'+t));
+
+  // 分銅：1項目に1個。面積が金額に比例。水面下の利益（保障・資産化）は波模様で区別
+  function weight(cx,w,c,ghost){
+    const h=w*.62, bh=h*.78, nh=h*.07, ky=-bh-nh-h*.09, f=n=>n.toFixed(1);
+    const body='M'+f(cx-w/2)+' 0 L'+f(cx-w*.39)+' '+f(-bh)+' Q'+f(cx-w*.385)+' '+f(-bh-h*.04)+' '+f(cx-w*.33)+' '+f(-bh-h*.04)+' L'+f(cx+w*.33)+' '+f(-bh-h*.04)+' Q'+f(cx+w*.385)+' '+f(-bh-h*.04)+' '+f(cx+w*.39)+' '+f(-bh)+' L'+f(cx+w/2)+' 0 Z';
+    return '<g style="fill:var('+c+')"><path d="'+body+'"/><rect x="'+f(cx-w*.1)+'" y="'+f(-bh-h*.04-nh)+'" width="'+f(w*.2)+'" height="'+f(nh+1)+'"/><ellipse cx="'+f(cx)+'" cy="'+f(ky)+'" rx="'+f(w*.15)+'" ry="'+f(h*.1)+'"/></g>'
+      +(ghost?'<path d="'+body+'" fill="url(#gWave)"/>':'')
+      +'<path d="'+body+'" fill="url(#gShine)"/><ellipse cx="'+f(cx)+'" cy="'+f(ky)+'" rx="'+f(w*.15)+'" ry="'+f(h*.1)+'" fill="url(#gShine)"/>'
+      +'<rect x="'+f(cx-w/2)+'" y="-1.6" width="'+f(w)+'" height="1.6" fill="#000" opacity=".18"/>';
+  }
+  const GAP=5, ROOM=160;
+  const ratios=(arr,T)=>arr.filter(a=>a[1]>0).map(a=>Math.sqrt(a[1]/T));
+  function scaleFor(list,T){
+    let W=88; list.forEach(arr=>{const r=ratios(arr,T),s=r.reduce((a,b)=>a+b,0); if(s>0) W=Math.min(W,(ROOM-GAP*(r.length-1))/s);}); return W;
+  }
+  function loadHTML(arr,T,W){
+    const items=arr.filter(a=>a[1]>0), ws=items.map(a=>W*Math.sqrt(a[1]/T));
+    const tot=ws.reduce((a,b)=>a+b,0)+GAP*Math.max(0,items.length-1);
+    let x=-tot/2, h='';
+    items.forEach((a,i)=>{h+=weight(x+ws[i]/2,ws[i],a[2],a[3]); x+=ws[i]+GAP;});
+    return '<g transform="translate(0,81)">'+h+'</g>';
+  }
+
+  const ids=['rent','vac','loan','yrs','rate','spread','kanri','tax','other','setsu','boj','fis','us','ins'];
+  const defaults={}; ids.forEach(k=>defaults[k]=$(k).value);
+  const KEY='tenbin-v2';
+  let stage=0;
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s){
+    ids.forEach(k=>{if(s[k]!==undefined) $(k).value=s[k];});
+    if(s.basis){const r=document.querySelector('input[name=basis][value='+s.basis+']'); if(r) r.checked=true;}
+    if(s.stage>=0&&s.stage<=3) stage=s.stage;
+    ['onTax','onOther'].forEach(k=>{if(s[k]!==undefined) $(k).checked=!!s[k];});
+  }}catch(e){}
+  const yen=v=>Math.round(v).toLocaleString('ja-JP')+'円';
+  const man=v=>Math.round(v/10000).toLocaleString('ja-JP')+'万円';
+  const pay=(P,r,n)=>{const i=r/100/12;return i===0?P/n:P*i/(1-Math.pow(1+i,-n));};
+  const balAfter=(P,r,n,k)=>{const i=r/100/12,lp=pay(P,r,n);if(i===0)return P-lp*k;const g=Math.pow(1+i,k);return P*g-lp*(g-1)/i;};
+  const L=210, cx=300, cy=80;
+  function place(deg,x){
+    const a=deg*Math.PI/180;
+    $('beam'+x).style.transform='rotate('+deg+'deg)';
+    $('panL'+x).style.transform='translate('+(cx-L*Math.cos(a))+'px,'+(cy-L*Math.sin(a))+'px)';
+    $('panR'+x).style.transform='translate('+(cx+L*Math.cos(a))+'px,'+(cy+L*Math.sin(a))+'px)';
+  }
+  const sg=x=>(x>=0?'+':'−');
+  function paint(x,o,S,T,W,rentEff){
+    $('panL'+x).querySelector('.load').innerHTML=loadHTML(o.iIn,T,W);
+    $('panR'+x).querySelector('.load').innerHTML=loadHTML(o.iOut,T,W);
+    const col=(ttl,arr,tot)=>'<div class="ccol"><div class="chd"><span>'+ttl+'</span><b>'+S(tot)+'</b></div>'+arr.map(([nm,val,c,gh])=>'<div class="ci'+(gh?' ghost':'')+'"><i style="background:var('+c+')"></i><span>'+nm+'</span><b>'+S(val)+'</b><em style="width:'+(val/T*100).toFixed(1)+'%;background:var('+c+')"></em></div>').join('')+'</div>';
+    $('ctn'+x).innerHTML=col('入るお金の中身',o.iIn,o.inTotal)+col('出るお金の中身',o.iOut,o.out);
+    $('tL'+x).textContent=S(o.inTotal); $('tR'+x).textContent=S(o.out);
+    place(Math.max(-14,Math.min(14,-(o.net/Math.max(rentEff,o.out,1))*40)),x);
+  }
+  function verdict(x,o,yr,S){
+    const big=$('v'+x+'Big'), W=yr?'年間 ':'毎月 ', net=Math.round(o.net);
+    if(net===0){big.textContent='釣り合い';big.className='big';}
+    else if(Math.abs(net)<500){big.textContent='釣り合い（'+W+S(Math.abs(net))+(net<0?' の手出し）':' の手残り）');big.className='big';}
+    else if(net>0){big.textContent=W+S(net)+' の手残り';big.className='big pos';}
+    else{big.textContent=W+S(-net)+' の手出し';big.className='big neg';}
+    $('v'+x+'Small').textContent=(yr?'月額では '+sg(net)+yen(Math.abs(net)):'年間では '+sg(net)+yen(Math.abs(net)*12)+'（月額×12）')+(o.gainIn>0?'。天秤に乗せた利益を含む':'');
+  }
+  function head(id,kind,r,o,dp){
+    const el=$(id); el.textContent='';
+    const a=document.createElement('span'); a.textContent=kind+'金利 '+r.toFixed(2)+'%'+(dp>0.0005?'（＋'+dp.toFixed(2)+'ポイント）':'');
+    if(dp>0.0005) a.className='up';
+    el.append(a,document.createTextNode('／ローン返済 月 '+yen(o.lpR)));
+  }
+  function diffLine(id,O0,O1,dp,when,none){
+    const el=$(id);
+    if(dp<0.0005){el.textContent=none;el.className='diff';return;}
+    const d=Math.round(O1.cash)-Math.round(O0.cash), t=c=>(c<0?'手出し ':'手残り ')+yen(Math.abs(c));
+    el.textContent=when+'：毎月の現金の収支 '+t(O0.cash)+' → '+t(O1.cash)+'（'+(d<0?'負担が':'手残りが')+' 月 '+yen(Math.abs(d))+'・年 '+yen(Math.abs(d)*12)+' 増える）';
+    el.className='diff '+(d<0?'neg':d>0?'pos':'');
+  }
+  const ST=['現金の収支だけ','① 金銭利益まで','② 保障利益まで','③ 資産化利益まで'];
+  function calc(){
+    const v={}; ids.forEach(k=>v[k]=parseFloat($(k).value));
+    const bad=ids.filter(k=>!(v[k]>=0)||((k==='yrs')&&!(v[k]>=1&&v[k]<=50)));
+    $('vacOut').textContent=v.vac+'か月'; $('rateOut').textContent=(v.rate||0).toFixed(2)+'%';
+    $('spreadOut').textContent='+'+(v.spread||0).toFixed(2)+'ポイント';
+    ['boj','fis','us'].forEach(k=>$(k+'Out').textContent='+'+(v[k]||0).toFixed(2)+'ポイント');
+    $('m1').textContent='+'+(v.boj||0).toFixed(2); $('m2').textContent='+'+(v.fis||0).toFixed(2); $('m3').textContent='+'+(v.us||0).toFixed(2);
+    document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.st===stage?'true':'false'));
+    if(bad.length){$('err').textContent='空欄やマイナスの数字があります。0以上の数字を入れてください（返済年数は1〜50年）。';return;}
+    $('err').textContent='';
+    const rentEff=v.rent*(12-v.vac)/12;
+    const P=v.loan*10000, n=Math.round(v.yrs*12);
+    const rS0=v.rate, rS1=v.rate+v.boj, rL0=v.rate+v.spread, rL1=rL0+v.fis+v.us;
+    document.querySelectorAll('[data-spread]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(v.spread-parseFloat(b.dataset.spread))<0.001?'true':'false'));
+    const mo=d=>'+'+yen(d)+'（年 +'+yen(Math.round(d)*12)+'）';
+    $('sRate').textContent='変動 '+rS0.toFixed(2)+'% → '+rS1.toFixed(2)+'%';
+    $('bojEff').textContent=mo(Math.round(pay(P,rS1,n))-Math.round(pay(P,rS0,n)));
+    $('lSum').textContent='+'+(v.fis+v.us).toFixed(2)+'ポイント';
+    $('lRate').textContent='固定 '+rL0.toFixed(2)+'% → '+rL1.toFixed(2)+'%';
+    $('fixNow').textContent='今 '+rL0.toFixed(2)+'%';
+    const pL0=pay(P,rL0,n), dL=Math.round(pay(P,rL1,n))-Math.round(pL0);
+    $('fisEff').textContent=mo(dL);
+    $('buyPay').textContent='毎月の返済 '+mo(dL);
+    const capNew=Math.round(pL0/pay(1,rL1,n)/10000), capOld=Math.round(v.loan);
+    $('buyCap').textContent=(capOld-capNew>0?'−':'±')+(capOld-capNew).toLocaleString('ja-JP')+'万円（'+capOld.toLocaleString('ja-JP')+'万円 → '+capNew.toLocaleString('ja-JP')+'万円）';
+    const stR=Math.round(v.setsu/12);
+    function side(r,st){
+      const lp=pay(P,r,n), lpR=Math.round(lp), taxM=$('onTax').checked?Math.round(v.tax/12):0, othM=$('onOther').checked?v.other:0, out=lpR+v.kanri+taxM+othM;
+      const m=Math.min(12,n), eq=(P-balAfter(P,r,n,m))/m, eqR=Math.round(eq), rentR=Math.round(rentEff);
+      const iIn=[['家賃（空室込み）',rentR,'--in1',false]];
+      if(st>=1) iIn.push(['① 節税効果',stR,'--in2',false]);
+      if(st>=2) iIn.push(['② 保険料の軽減',v.ins,'--in4',true]);
+      if(st>=3) iIn.push(['③ 元金が減る分',eqR,'--in3',true]);
+      const iOut=[['ローン返済',lpR,'--out1'],['管理費・修繕積立金',v.kanri,'--out2']];
+      if($('onTax').checked) iOut.push(['固定資産税など',taxM,'--out3']);
+      if($('onOther').checked) iOut.push(['その他',othM,'--out4']);
+      const gainIn=iIn.slice(1).reduce((a,b)=>a+b[1],0);
+      const inTotal=rentR+gainIn;
+      return {lp,lpR,out,eq,eqR,gainIn,inTotal,net:inTotal-out,cash:rentR-out,iIn,iOut};
+    }
+    const Mx=side(rS0,3), M=side(rS0,stage);
+    $('setsuM').textContent=yen(stR); $('eqM').textContent='月 '+yen(Mx.eq);
+    $('rentEff').textContent=yen(Math.round(rentEff)); $('payOut').textContent=yen(M.lp);
+    const yr=(document.querySelector('input[name=basis]:checked')||{}).value==='y';
+    const S=x=>yen(yr?Math.round(x)*12:x), U=yr?'年 ':'月 ';
+    $('sumIn').textContent='3つとも乗せると '+U+S(Mx.inTotal); $('sumOut').textContent=U+S(M.out);
+    // 主役の天秤：ものさしは3つとも乗せた時に合わせ、段階を上げると分銅が増えて見える
+    const TM=Math.max(Mx.inTotal,Mx.out,1), WM=scaleFor([Mx.iIn,Mx.iOut],TM);
+    paint('M',M,S,TM,WM,rentEff); verdict('M',M,yr,S);
+    $('stT').textContent=ST[stage]; head('hM','変動',rS0,M,0);
+    $('cashM').innerHTML='';
+    const cl=document.createElement('span'); cl.textContent='現金の収支（家賃−出るお金）は、どの段階でも '+(yr?'年 ':'毎月 ')+sg(M.cash)+S(Math.abs(M.cash));
+    $('cashM').append(cl);
+    const offs=[];
+    if(!$('onTax').checked) offs.push('固定資産税など '+S(Math.round(v.tax/12)));
+    if(!$('onOther').checked) offs.push('その他 '+S(v.other));
+    const offTxt=offs.length?'外している費用：'+offs.join('・')+'（実際にはかかります）':'';
+    if(offTxt){const o=document.createElement('b');o.style.cssText='display:block;color:var(--brick);font-weight:500';o.textContent=offTxt;$('cashM').append(o);}
+    ['offA','offC'].forEach(i=>{const e=$(i); if(e){e.textContent=offTxt; e.hidden=!offTxt;}});
+    // 段階の階段
+    const lv=[Mx.cash, Mx.cash+stR, Mx.cash+stR+v.ins, Mx.cash+stR+v.ins+Mx.eqR];
+    const ad=['', '＋節税 '+S(stR), '＋保険料の軽減 '+S(v.ins), '＋元金が減る分 '+S(Mx.eqR)];
+    const nm=['現金の収支だけ','① 金銭利益','② 保障利益','③ 資産化利益'];
+    const mx=Math.max(...lv.map(Math.abs),1);
+    let lh='';
+    lv.forEach((x,i)=>{
+      if(i===2) lh+='<div class="water">ここから水面下（目に見えない利益）</div>';
+      const w=(Math.abs(x)/mx*50).toFixed(1), r=Math.round(x);
+      const val=Math.abs(r)<500&&r!==0?'釣り合い（'+sg(r)+S(Math.abs(r))+'）':sg(r)+S(Math.abs(r));
+      lh+='<button type="button" class="lr'+(i===stage?' on':'')+(i>stage?' off':'')+'" data-st="'+i+'"><span class="top"><span>'+nm[i]+(ad[i]?'<small>'+ad[i]+'</small>':'<small>家賃−出るお金</small>')+'</span><b class="'+(r<0?'neg':r>0?'pos':'')+'">'+val+'</b></span><span class="dv"><i class="'+(r<0?'n':'p')+'" style="'+(r<0?'right:50%':'left:50%')+';width:'+w+'%"></i></span></button>';
+    });
+    $('lad').innerHTML=lh;
+    $('lad').querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{stage=+b.dataset.st;calc();}));
+    const k10=Math.min(120,n), red10=P-balAfter(P,rS0,n,k10);
+    $('deep').innerHTML='<div><span>② 保障</span><p style="margin:0">もしもの時、ローン残高（今 <b>'+man(P)+'</b>）は団信で返済されます。残高は年々減ります。</p></div>'
+      +'<div><span>③ 資産化</span><p style="margin:0">'+(k10/12)+'年で元金が <b>'+man(red10)+'</b> 減り、返し終わると <b>'+man(P)+'</b> 分の借金がなくなります（今の変動金利のまま計算）。</p></div>';
+    // 試練の章：上で選んだ段階のまま
+    const A=side(rS0,stage), B=side(rS1,stage), C=side(rL0,stage), D=side(rL1,stage);
+    [[A,B,'A','B'],[C,D,'C','D']].forEach(([o0,o1,s0,s1])=>{
+      const T=Math.max(o0.inTotal,o0.out,o1.inTotal,o1.out,1), W=scaleFor([o0.iIn,o0.iOut,o1.iIn,o1.iOut],T);
+      paint(s0,o0,S,T,W,rentEff); paint(s1,o1,S,T,W,rentEff);
+      verdict(s0,o0,yr,S); verdict(s1,o1,yr,S);
+    });
+    head('hA','変動',rS0,A,0); head('hB','変動',rS1,B,v.boj);
+    head('hC','固定',rL0,C,0); head('hD','固定',rL1,D,v.fis+v.us);
+    diffLine('diff1',A,B,v.boj,'支払額が見直されたとき','今は左右が同じです。下の「力 ① 日銀が利上げする」で上げ幅を試せます');
+    diffLine('diff2',C,D,v.fis+v.us,'上がった時点で借りると','今は左右が同じです。下の「力 ②・③」で上げ幅を試せます');
+    const top=Math.ceil(rL0+3), h=x=>(x/top*100)+'%';
+    $('segBase').style.height=h(v.rate); $('segSp').style.height=h(v.spread); $('segFis').style.height=h(v.fis); $('segUs').style.height=h(v.us);
+    $('colTop').textContent=rL1.toFixed(2)+'%'; $('colTop').style.bottom=h(rL1);
+    $('lgBase').textContent=v.rate.toFixed(2)+'%'; $('lgSp').textContent='+'+v.spread.toFixed(2); $('lgFis').textContent='+'+v.fis.toFixed(2); $('lgUs').textContent='+'+v.us.toFixed(2);
+    $('capA').textContent=capOld.toLocaleString('ja-JP')+'万円'; $('capB').textContent=capNew.toLocaleString('ja-JP')+'万円';
+    const cw=capOld>0?Math.max(0,Math.min(100,capNew/capOld*100)):0;
+    $('capFill').style.width=cw+'%'; $('capLost').style.width=(100-cw)+'%';
+    $('capPay').textContent='月 '+yen(Math.round(pL0));
+    try{const st={basis:yr?'y':'m',stage,onTax:$('onTax').checked,onOther:$('onOther').checked};ids.forEach(k=>st[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}
+  }
+  ids.forEach(k=>$(k).addEventListener('input',calc));
+  ['onTax','onOther'].forEach(k=>$(k).addEventListener('change',calc));
+  document.querySelectorAll('.steps [data-st]').forEach(b=>b.addEventListener('click',()=>{stage=+b.dataset.st;calc();}));
+  document.querySelectorAll('input[name=basis]').forEach(r=>r.addEventListener('change',calc));
+  document.querySelectorAll('[data-spread]').forEach(b=>b.addEventListener('click',()=>{$('spread').value=b.dataset.spread;calc();}));
+  $('reset').addEventListener('click',()=>{ids.forEach(k=>$(k).value=defaults[k]);stage=0;$('onTax').checked=true;$('onOther').checked=true;calc();});
+  ['M','A','B','C','D'].forEach(s=>place(0,s)); requestAnimationFrame(()=>requestAnimationFrame(calc));
+}
+</script>
+</body>
+</html>
